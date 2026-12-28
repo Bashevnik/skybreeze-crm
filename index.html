@@ -3,20 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b1020" />
+    <meta name="theme-color" content="#0c111b" />
+    <meta name="color-scheme" content="dark" />
     <title>SkyBreeze Life OS</title>
     <link rel="manifest" href="manifest.webmanifest?v=20261116-1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.media='all'"
     />
     <link rel="stylesheet" href="styles.css?v=20261118-1" />
     <link rel="stylesheet" href="crm-layout.css?v=20261121-2" />
     <link rel="stylesheet" href="life.css?v=20261121-2" />
     <link rel="stylesheet" href="outreach.css?v=20261121-2" />
-    <link rel="stylesheet" href="https://crm.8.235.24.47.sslip.io/projects.css?v=20261227-1" />
+    <link rel="stylesheet" href="https://crm.8.235.24.47.sslip.io/theme.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -192,10 +193,10 @@
     <script src="app.js?v=20261121-2"></script>
     <script src="life-ui.js?v=20261228-1"></script>
     <script src="outreach-ui.js?v=20261228-1"></script>
-    <script src="https://crm.8.235.24.47.sslip.io/projects-ui.js?v=20261228-1"></script>
+    <script src="https://crm.8.235.24.47.sslip.io/workspace.js"></script>
     <script>
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js?v=20261121-2").catch(() => {}));
+        window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js?v=20261228-1").catch(() => {}));
       }
     </script>
   </body>

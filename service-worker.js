@@ -1,14 +1,14 @@
-const CACHE = "skybreeze-life-shell-20261121-2";
+const CACHE = "skybreeze-life-shell-20261228-1";
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=20261121-2",
+  "./styles.css?v=20261118-1",
   "./crm-layout.css?v=20261121-2",
   "./life.css?v=20261121-2",
   "./app.js?v=20261121-2",
-  "./life-ui.js?v=20261121-2",
+  "./life-ui.js?v=20261228-1",
   "./outreach.css?v=20261121-2",
-  "./outreach-ui.js?v=20261121-2",
+  "./outreach-ui.js?v=20261228-1",
   "./manifest.webmanifest?v=20261116-1",
   "./icon.svg",
 ];
