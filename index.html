@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="crm-layout.css?v=20261121-2" />
     <link rel="stylesheet" href="life.css?v=20261121-2" />
     <link rel="stylesheet" href="outreach.css?v=20261121-2" />
+    <link rel="stylesheet" href="https://crm.8.235.24.47.sslip.io/projects.css?v=20261227-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -48,6 +49,9 @@
             <span>⌁</span> Аналітика
           </button>
           <p class="nav-label nav-label-business">РОБОТА</p>
+          <button class="nav-item" id="projects-nav" type="button">
+            <span>▤</span> Проєкти
+          </button>
           <button class="nav-item life-nav" data-life-view="crm">
             <span>⌘</span> Outreach CRM
           </button>
@@ -188,6 +192,7 @@
     <script src="app.js?v=20261121-2"></script>
     <script src="life-ui.js?v=20261121-2"></script>
     <script src="outreach-ui.js?v=20261121-2"></script>
+    <script src="https://crm.8.235.24.47.sslip.io/projects-ui.js?v=20261227-1"></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js?v=20261121-2").catch(() => {}));
