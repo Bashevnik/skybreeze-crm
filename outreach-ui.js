@@ -2,7 +2,16 @@
   const $ = (s, root = document) => root.querySelector(s);
   const esc = (v = "") => String(v).replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[c]);
   const app = () => window.SkyBreezeApp;
-  const api = (path, options) => app().request(`/api/outreach${path}`, options);
+  const api = async (path, options) => {
+    const result = await app().request(`/api/outreach${path}`, options);
+    // Any saved change also updates the list or board behind the open card.
+    if (options?.method && options.method !== "GET") {
+      clearTimeout(state.refreshTimer);
+      state.refreshTimer = setTimeout(() => onScreen() && render({ background: true }), 60);
+    }
+    return result;
+  };
+  const onScreen = () => app().state.section === "crm" && location.hash.startsWith("#/crm");
   const state = { active: false, route: "overview", params: new URLSearchParams(), meta: null, selected: null, savedFilters: [], toastTimer: null };
   const titles = { overview: "Огляд", leads: "Усі ліди", pipeline: "Воронка", campaigns: "Кампанії", tasks: "Завдання", clients: "Клієнти", team: "Команда", activity: "Історія", analytics: "Аналітика" };
   const can = (role) => ({ viewer: 0, member: 1, manager: 2, admin: 3 }[state.meta?.role || "viewer"] >= ({ viewer: 0, member: 1, manager: 2, admin: 3 }[role] || 0));
@@ -43,8 +52,11 @@
     ].map(([key, icon, label]) => `<a class="nav-item outreach-nav ${state.route === key ? "active" : ""}" href="#/crm/${key}"><span>${icon}</span>${label}</a>`).join("");
   }
   function shell(eyebrow, heading, description, content, actions = "") {
-    const old = $("#crm-view"); old.classList.remove("hidden"); $("#life-view")?.classList.add("hidden");
+    // A slow answer for a screen the user has already left must not replace the new one.
+    if (!onScreen() || (Object.values(titles).includes(heading) && titles[state.route] !== heading)) return;
+    const old = $("#crm-view"), board = $(".pipeline-board", old)?.scrollLeft || 0; old.classList.remove("hidden"); $("#life-view")?.classList.add("hidden");
     old.innerHTML = `<header class="outreach-topbar"><div><p class="eyebrow">${esc(eyebrow)}</p><div class="outreach-breadcrumb"><a href="#/crm/overview">CRM</a><span>/</span><b>${esc(heading)}</b></div><h1>${esc(heading)}</h1><p>${esc(description)}</p></div><div class="outreach-actions">${actions}</div></header><div id="outreach-content">${content}</div>`;
+    if (board && $(".pipeline-board", old)) $(".pipeline-board", old).scrollLeft = board;
     nav();
   }
   const metrics = (items) => `<section class="outreach-metrics">${items.map((x) => `<article><span>${esc(x.label)}</span><strong>${esc(x.value)}</strong><small>${esc(x.note || "")}</small></article>`).join("")}</section>`;
@@ -130,7 +142,7 @@
   function newClient() { modal("Новий клієнт", `<form data-create-client class="detail-form"><label>Назва<input name="name" required></label><label>Контактна особа<input name="contact_name"></label><label>Телефон<input name="phone"></label><label>Email<input name="email" type="email"></label><label>Сайт<input name="website" type="url"></label><label>Статус<select name="client_status"><option value="lead">Лід</option><option value="contacted">Контакт</option><option value="proposal">Пропозиція</option><option value="active">Активний</option></select></label><button class="primary">Створити клієнта</button></form>`); }
   function newTask(origin = {}) { modal("Нове завдання", `<form data-create-task class="detail-form"><input type="hidden" name="lead_id" value="${esc(origin.lead_id || "")}"><input type="hidden" name="client_id" value="${esc(origin.client_id || "")}"><label>Тип<select name="task_type"><option value="follow_up">Фоллоуап</option><option value="write">Написати</option><option value="call">Подзвонити</option><option value="proposal">Пропозиція</option><option value="meeting">Зустріч</option></select></label><label>Дата і час<input name="due_at" type="datetime-local" required></label><label>Пріоритет<select name="priority"><option value="normal">Звичайний</option><option value="high">Високий</option><option value="urgent">Терміновий</option></select></label>${can("manager") ? `<label>Відповідальний<select name="assigned_to_user_id">${teamOptions(app().state.user?.id || "")}</select></label>` : ""}<label>Коментар<textarea name="comment"></textarea></label><button class="primary">Створити</button></form>`); }
   function newCampaign() { modal("Нова кампанія", `<form data-create-campaign class="detail-form"><label>Назва<input name="name" required></label><label>Мета<textarea name="goal"></textarea></label><label>Статус<select name="status"><option value="draft">Чернетка</option><option value="active">Активна</option><option value="paused">Пауза</option></select></label><button class="primary">Створити кампанію</button></form>`); }
-  async function render() {
+  async function render({ background = false } = {}) {
     if (!state.active || !app()?.state?.user) return;
     currentRoute();
     try {
@@ -138,6 +150,7 @@
       const method = ({ overview, leads, pipeline, campaigns, tasks, clients, team, activity, analytics })[state.route];
       await method();
     } catch (error) {
+      if (background) return flash("Збережено, але список не оновився. Перевір з’єднання.", "error");
       shell("ПОМИЛКА", titles[state.route] || "CRM", "Дані не були змінені.", empty("Не вдалося завантажити", error.message, `<button class="primary" data-outreach-retry>Спробувати ще раз</button>`));
     }
   }
@@ -192,7 +205,11 @@
     try { await api(`/team/${el.dataset.teamRole}`, { method: "PATCH", body: JSON.stringify({ access_role: el.value }) }); flash("Роль оновлено"); team(); } catch (error) { flash(error.message, "error"); }
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
-  window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/crm")) render(); });
+  window.addEventListener("hashchange", () => {
+    if (!location.hash.startsWith("#/crm")) return;
+    // Browser "back" from another section has to switch the section too.
+    if (state.active && !onScreen()) window.SkyBreezeLife?.activate("crm"); else render();
+  });
   window.SkyBreezeOutreach = { activate: () => { state.active = true; if (!location.hash.startsWith("#/crm/")) history.replaceState(null, "", "#/crm/overview"); return render(); }, refresh: render, go };
   queueMicrotask(() => { if (app()?.state?.user && app().state.section === "crm") window.SkyBreezeOutreach.activate(); });
 })();

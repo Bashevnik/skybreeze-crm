@@ -513,13 +513,57 @@
     );
   }
 
+  // Remembers what the user opened and typed, so refreshing the same screen
+  // after an action does not look like a page reload.
+  function screenSnapshot(host) {
+    const details = () => {
+      const seen = {};
+      return [...host.querySelectorAll("details")].map((node) => {
+        const text = node.querySelector("summary")?.textContent.trim() || "";
+        seen[text] = (seen[text] || 0) + 1;
+        return [`${text}#${seen[text]}`, node];
+      });
+    };
+    const fields = () => [...host.querySelectorAll("form[data-life-form]")].flatMap((form, index) =>
+      // The form being saved has its submit button disabled and must come back empty.
+      form.querySelector('button[type="submit"]')?.disabled ? [] : [...form.elements]
+        .filter((field) => field.name && field.matches('input:not([type="checkbox"],[type="radio"],[type="password"],[type="hidden"]),textarea'))
+        .map((field, position) => [JSON.stringify([{ ...form.dataset }, index, field.closest("[data-set]")?.dataset.set, field.name, position]), field]));
+    const opened = new Map(details().map(([key, node]) => [key, node.open]));
+    const typed = new Map(fields().filter(([, field]) => field.value !== field.defaultValue).map(([key, field]) => [key, field.value]));
+    const top = window.scrollY;
+    return () => {
+      details().forEach(([key, node]) => { if (opened.has(key)) node.open = opened.get(key); });
+      fields().forEach(([key, field]) => { if (typed.has(key)) field.value = typed.get(key); });
+      window.scrollTo(0, top);
+    };
+  }
+
   async function render(view) {
     if (!app()?.state?.user) return;
     const ticket = ++state.loaded;
     state.view = view;
     const host = $("#life-view");
-    host.innerHTML = '<div class="life-loading"><span></span>Завантажуємо дані…</div>';
+    const owner = app().state.user.id;
+    const refreshing = state.shown === view && state.shownFor === owner;
+    const restore = refreshing ? screenSnapshot(host) : null;
+    if (!refreshing) {
+      state.shown = null;
+      host.innerHTML = '<div class="life-loading"><span></span>Завантажуємо дані…</div>';
+    }
     try {
+      await renderView(view, ticket);
+      if (!isCurrent(view, ticket)) return;
+      state.shown = view;
+      state.shownFor = owner;
+      restore?.();
+    } catch (error) {
+      if (!isCurrent(view, ticket)) return;
+      if (refreshing) return setMessage(`Не вдалося оновити екран: ${error.message}`, "error");
+      host.innerHTML = `<div class="life-empty"><b>Не вдалося завантажити дані</b><p>${escape(error.message)}</p><button class="primary" type="button" data-life-open="${view}">Спробувати ще раз</button></div>`;
+    }
+  }
+  function renderView(view, ticket) {
       if (view === "dashboard") return renderDashboard(ticket);
       if (view === "today") return renderToday(ticket);
       if (view === "planner") return renderPlanner(ticket);
@@ -528,9 +572,6 @@
       if (view === "finance") return renderFinance(ticket);
       if (view === "analytics") return renderAnalytics(ticket);
       if (view === "settings") return renderSettings(ticket);
-    } catch (error) {
-      if (isCurrent(view, ticket)) host.innerHTML = `<div class="life-empty"><b>Не вдалося завантажити дані</b><p>${escape(error.message)}</p><button class="primary" type="button" data-life-open="${view}">Спробувати ще раз</button></div>`;
-    }
   }
 
   function activate(view = "today") {
