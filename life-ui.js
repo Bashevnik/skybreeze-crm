@@ -539,12 +539,22 @@
     };
   }
 
+  const screens = new Map();
   async function render(view) {
     if (!app()?.state?.user) return;
     const ticket = ++state.loaded;
     state.view = view;
     const host = $("#life-view");
     const owner = app().state.user.id;
+    if (state.shownFor !== owner) screens.clear();
+    // A screen seen before comes back at once and is refreshed in the background.
+    if (state.shown && state.shown !== view && state.shownFor === owner) {
+      const left = document.createDocumentFragment();
+      left.append(...host.childNodes);
+      screens.set(state.shown, left);
+      state.shown = null;
+    }
+    if (!state.shown && screens.has(view)) { host.replaceChildren(screens.get(view)); screens.delete(view); state.shown = view; }
     const refreshing = state.shown === view && state.shownFor === owner;
     const restore = refreshing ? screenSnapshot(host) : null;
     if (!refreshing) {

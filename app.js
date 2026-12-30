@@ -464,8 +464,7 @@ async function loadLeads() {
 }
 async function refresh() {
   try {
-    state.dashboard = await request("/api/dashboard");
-    state.options = await request("/api/options");
+    [state.dashboard, state.options] = await Promise.all([request("/api/dashboard"), request("/api/options")]);
     renderDashboard();
     renderOptions();
     await loadLeads();
