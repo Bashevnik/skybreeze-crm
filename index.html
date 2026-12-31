@@ -18,7 +18,9 @@
     <link rel="stylesheet" href="crm-layout.css?v=20261121-2" />
     <link rel="stylesheet" href="life.css?v=20261121-2" />
     <link rel="stylesheet" href="outreach.css?v=20261121-2" />
-    <link rel="stylesheet" href="https://crm.8.235.24.47.sslip.io/theme.css" />
+    <!-- The theme comes from the CRM server. Loading it without blocking lets the
+         shell paint from Pages at once, even while the server is slow. -->
+    <link rel="stylesheet" href="https://crm.8.235.24.47.sslip.io/theme.css" media="print" onload="this.media='all'" />
   </head>
   <body>
     <div class="app-shell">
